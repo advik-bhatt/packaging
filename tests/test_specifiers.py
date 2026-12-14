@@ -2577,6 +2577,25 @@ class TestSpecifierSet:
         assert hash(a) == hash(b)
         assert str(a) == str(b)
 
+    @pytest.mark.parametrize(
+        "spec_set",
+        [
+            SpecifierSet("==1.0,==1.0.0"),
+            SpecifierSet(">=3.8") & SpecifierSet(">=3.8"),
+        ],
+    )
+    def test_canonicalization_does_not_change_len_or_iter(
+        self, spec_set: SpecifierSet
+    ) -> None:
+        # Deduplicating for str/hash/== must not change len() or iteration.
+        before = list(spec_set)
+        assert len(spec_set) == 2
+        str(spec_set)
+        hash(spec_set)
+        assert spec_set == spec_set
+        assert len(spec_set) == 2
+        assert list(spec_set) == before
+
     def test_specifiers_combine_deduplicates(self) -> None:
         result = SpecifierSet(">=1.0") & SpecifierSet(">=1.0,<5.0")
         assert str(result) == "<5.0,>=1.0"

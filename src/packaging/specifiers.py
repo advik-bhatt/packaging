@@ -862,7 +862,7 @@ class SpecifierSet(BaseSpecifier):
     """
 
     __slots__ = (
-        "_canonicalized",
+        "_canonical",
         "_has_arbitrary",
         "_is_unsatisfiable",
         "_prereleases",
@@ -912,7 +912,7 @@ class SpecifierSet(BaseSpecifier):
             )
             self._has_arbitrary = any(s.operator == "===" for s in self._specs)
 
-        self._canonicalized = len(self._specs) <= 1
+        self._canonical: tuple[Specifier, ...] | None = None
         self._is_unsatisfiable: bool | None = None
         self._ranges: SearchBounds | None = None
 
@@ -950,11 +950,17 @@ class SpecifierSet(BaseSpecifier):
         return self.__class__(new_specifiers, prereleases=new_prereleases)
 
     def _canonical_specs(self) -> tuple[Specifier, ...]:
-        """Deduplicate, sort, and cache specs for order-sensitive operations."""
-        if not self._canonicalized:
-            self._specs = tuple(dict.fromkeys(sorted(self._specs, key=str)))
-            self._canonicalized = True
-        return self._specs
+        """Deduplicate, sort, and cache specs for order-sensitive operations.
+
+        ``_specs`` is left untouched so that ``len()`` and iteration keep
+        reflecting the specifiers as given.
+        """
+        if self._canonical is None:
+            if len(self._specs) <= 1:
+                self._canonical = self._specs
+            else:
+                self._canonical = tuple(dict.fromkeys(sorted(self._specs, key=str)))
+        return self._canonical
 
     @property
     def prereleases(self) -> bool | None:
@@ -1003,7 +1009,7 @@ class SpecifierSet(BaseSpecifier):
                 ):
                     self._specs = specs
                     self._prereleases = prereleases
-                    self._canonicalized = len(specs) <= 1
+                    self._canonical = None
                     self._has_arbitrary = any("===" in str(s) for s in specs)
                     return
             if len(state) == 2 and isinstance(state[1], dict):
@@ -1021,7 +1027,7 @@ class SpecifierSet(BaseSpecifier):
                 ):
                     self._specs = specs
                     self._prereleases = prereleases
-                    self._canonicalized = len(self._specs) <= 1
+                    self._canonical = None
                     self._has_arbitrary = any("===" in str(s) for s in self._specs)
                     return
         if isinstance(state, dict):
@@ -1038,7 +1044,7 @@ class SpecifierSet(BaseSpecifier):
             ):
                 self._specs = specs
                 self._prereleases = prereleases
-                self._canonicalized = len(self._specs) <= 1
+                self._canonical = None
                 self._has_arbitrary = any("===" in str(s) for s in self._specs)
                 return
 
@@ -1098,7 +1104,7 @@ class SpecifierSet(BaseSpecifier):
 
         specifier = SpecifierSet()
         specifier._specs = self._specs + other._specs
-        specifier._canonicalized = len(specifier._specs) <= 1
+        specifier._canonical = None
         specifier._has_arbitrary = self._has_arbitrary or other._has_arbitrary
 
         # Combine prerelease settings: use common or non-None value

@@ -137,5 +137,5 @@ class TimeSpecSuite:
         dedup_set = self._dedup_set
         for group in self._warm_spec_groups:
             dedup_set._specs = group
-            dedup_set._canonicalized = len(group) <= 1
+            dedup_set._canonical = None
             dedup_set._canonical_specs()
