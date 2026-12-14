@@ -1192,6 +1192,28 @@ class TestVersion:
         with pytest.raises(InvalidVersion, match="dev must be non-negative"):
             replace(v, dev=-1)
 
+    @pytest.mark.parametrize(
+        ("kwargs", "match"),
+        [
+            ({"epoch": True}, "epoch must be non-negative"),
+            ({"release": (True,)}, "release must be a non-empty tuple"),
+            ({"release": (1, False)}, "release must be a non-empty tuple"),
+            ({"pre": ("a", True)}, "pre must be a tuple"),
+            ({"post": True}, "post must be non-negative"),
+            ({"post": False}, "post must be non-negative"),
+            ({"dev": True}, "dev must be non-negative"),
+            ({"dev": False}, "dev must be non-negative"),
+        ],
+    )
+    def test_replace_invalid_bool(
+        self, kwargs: dict[str, typing.Any], match: str
+    ) -> None:
+        v = Version("1.2.3")
+        with pytest.raises(InvalidVersion, match=match):
+            replace(v, **kwargs)
+        with pytest.raises(InvalidVersion, match=match):
+            Version.from_parts(**{"release": (1,), **kwargs})
+
     def test_replace_invalid_local_string(self) -> None:
         v = Version("1.2.3")
         with pytest.raises(

@@ -278,7 +278,8 @@ _SIMPLE_VERSION_INDICATORS = frozenset(".0123456789")
 
 def _validate_epoch(value: object, /) -> int:
     epoch = value or 0
-    if isinstance(epoch, int) and epoch >= 0:
+    # bool is a subclass of int, but True and False are not valid parts.
+    if isinstance(epoch, int) and not isinstance(epoch, bool) and epoch >= 0:
         return epoch
     msg = f"epoch must be non-negative integer, got {epoch}"
     raise InvalidVersion(msg)
@@ -289,7 +290,7 @@ def _validate_release(value: object, /) -> tuple[int, ...]:
     # A loop is faster than iteration based alternatives.
     if isinstance(release, tuple) and release:
         for i in release:
-            if not isinstance(i, int) or i < 0:
+            if not isinstance(i, int) or isinstance(i, bool) or i < 0:
                 break
         else:
             return release
@@ -307,6 +308,7 @@ def _validate_pre(value: object, /) -> tuple[Literal["a", "b", "rc"], int] | Non
             isinstance(letter, str)
             and (normalized := normalize_pre(letter)) in {"a", "b", "rc"}
             and isinstance(number, int)
+            and not isinstance(number, bool)
             and number >= 0
         ):
             # type checkers can't infer the Literal type here on letter
@@ -318,7 +320,7 @@ def _validate_pre(value: object, /) -> tuple[Literal["a", "b", "rc"], int] | Non
 def _validate_post(value: object, /) -> tuple[Literal["post"], int] | None:
     if value is None:
         return value
-    if isinstance(value, int) and value >= 0:
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
         return ("post", value)
     msg = f"post must be non-negative integer, got {value}"
     raise InvalidVersion(msg)
@@ -327,7 +329,7 @@ def _validate_post(value: object, /) -> tuple[Literal["post"], int] | None:
 def _validate_dev(value: object, /) -> tuple[Literal["dev"], int] | None:
     if value is None:
         return value
-    if isinstance(value, int) and value >= 0:
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
         return ("dev", value)
     msg = f"dev must be non-negative integer, got {value}"
     raise InvalidVersion(msg)
