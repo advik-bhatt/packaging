@@ -277,7 +277,7 @@ _SIMPLE_VERSION_INDICATORS = frozenset(".0123456789")
 
 
 def _validate_epoch(value: object, /) -> int:
-    epoch = value or 0
+    epoch = 0 if value is None else value
     if isinstance(epoch, int) and epoch >= 0:
         return epoch
     msg = f"epoch must be non-negative integer, got {epoch}"

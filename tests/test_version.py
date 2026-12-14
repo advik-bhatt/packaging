@@ -1285,6 +1285,13 @@ def test_from_parts_rejects_non_str_pre_letter() -> None:
         Version.from_parts(release=(1,), pre=(1, 1))  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("epoch", [0.0, "", [], (), 0j])
+def test_from_parts_rejects_falsy_non_int_epoch(epoch: object) -> None:
+    # Falsy values other than None must not be coerced to epoch 0.
+    with pytest.raises(InvalidVersion, match="epoch must be non-negative"):
+        Version.from_parts(epoch=epoch, release=(1,))  # type: ignore[arg-type]
+
+
 @pytest.mark.parametrize(
     "version",
     [
